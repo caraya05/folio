@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Todo lo que necesitas hacer con un PDF, en una ventana.</b><br>
-  Unir, ordenar, girar, extraer, dividir, firmar y comprimir.
+  Unir, ordenar, firmar, rellenar, marcar, tapar datos, reconocer texto, poner contraseña y comprimir.
 </p>
 
 <p align="center">
@@ -33,14 +33,25 @@
 - **Ordenar**: arrastra las miniaturas para cambiar el orden de las páginas.
 - **Girar, borrar y extraer** páginas (elige varias con ⌘-clic o ⇧-clic).
 - **Dividir**: un PDF por cada página, de una vez.
-- **Firmar**: dibuja tu firma con el ratón o el trackpad, o escríbela en letra manuscrita. Se guarda para la próxima vez; haz clic en la página donde quieras ponerla. Luego puedes **moverla** arrastrándola, **cambiar su tamaño** con el punto azul de la esquina o **borrarla** (⌫). Al guardar queda **incrustada** en el PDF.
+- **Firmar**: dibuja tu firma con el ratón o el trackpad, o escríbela en letra manuscrita. Puedes **guardar varias** (por ejemplo tu firma completa y tus iniciales) y elegir cuál usar. Haz clic en la página donde quieras ponerla; luego puedes **moverla** arrastrándola, **cambiar su tamaño** con el punto azul de la esquina o **borrarla** (⌫).
+- **Escribir y rellenar**: rellena los formularios del PDF, o escribe texto donde quieras (nombre, **fecha de hoy**, ✓ o ✗). Doble clic para cambiarlo.
+- **Marcar**: selecciona texto y **resáltalo**, **subráyalo** o **táchalo**, o deja **notas** en la página.
+- **Tapar datos de verdad**: arrastra sobre lo que quieras ocultar (DNI, cuentas, direcciones). Al guardar, esa página se convierte en imagen: lo tapado no se puede recuperar ni copiar, como sí pasa al poner un recuadro negro en otras apps.
+- **Buscar** texto en todo el documento, con los resultados resaltados.
+- **Páginas**: inserta **páginas en blanco**, **recorta márgenes** (una página o todas), y añade **números de página** y **marcas de agua** («CONFIDENCIAL», «BORRADOR»…).
+- **Reconocer texto (OCR)** en PDFs escaneados o fotos, para poder buscar, seleccionar y copiar. Funciona sin internet, en español e inglés.
+- **Contraseñas**: guarda una copia con contraseña, o abre un PDF protegido y guárdalo sin ella.
+- **Exportar** las páginas como imágenes **JPG** o **PNG**.
+- **Deshacer y rehacer** (⌘Z / ⇧⌘Z) cualquier cambio.
 - **Comprimir**, en dos niveles:
   - **Equilibrada**: se ve bien y pesa menos.
   - **Máxima**: para enviar por correo o WhatsApp.
 
   El texto sigue siendo seleccionable, y se guarda siempre como copia: el original no se toca.
 
-Alternativa gratuita a PDF Expert y a las webs para unir o comprimir PDFs.
+Al guardar, todo lo que añadiste queda **incrustado** en el PDF y se ve igual en cualquier programa.
+
+Alternativa gratuita a PDF Expert, Adobe Acrobat y a las webs para unir, firmar o comprimir PDFs.
 
 ## Instalación
 
@@ -53,14 +64,15 @@ Alternativa gratuita a PDF Expert y a las webs para unir o comprimir PDFs.
 
 ## Privacidad
 
-Tus documentos **no salen de tu Mac**: todo se hace con PDFKit, el motor de PDF del propio sistema. Sin internet, sin cuentas, sin estadísticas. La firma se guarda solo en tu Mac (`~/Library/Application Support/Folio`).
+Tus documentos **no salen de tu Mac**: todo se hace con PDFKit, el motor de PDF del propio sistema, y el reconocimiento de texto con Vision, también del sistema. Sin internet, sin cuentas, sin estadísticas. Tus firmas se guardan solo en tu Mac (`~/Library/Application Support/Folio`).
 
 ## Preguntas frecuentes
 
 - **¿Por qué macOS dice que no puede comprobar la app?** Porque no está firmada con una cuenta de desarrollador de pago de Apple (cuesta 99 $ al año). El código está aquí, a la vista. Ábrela una vez con «Abrir igualmente» (ver arriba) y no vuelve a preguntar.
 - **¿Cómo la actualizo?** Descarga la versión nueva y reemplaza la app en **Aplicaciones**. Tus datos y ajustes se conservan.
 - **¿Cómo la desinstalo?** Arrástrala a la Papelera, o usa [Barrido](https://github.com/caraya05/barrido) para quitarla junto con sus ajustes.
-- **¿Se modifica mi PDF original?** No. Folio siempre guarda una copia nueva.
+- **¿Se modifica mi PDF original?** Solo si usas **Guardar** (⌘S). Con **Guardar como…**, comprimir, extraer o dividir se crea siempre una copia nueva.
+- **¿Tapar datos es seguro?** Sí: la página con zonas tapadas se guarda como imagen, sin el texto de debajo. Úsalo antes de enviar documentos con datos personales.
 - **¿La firma tiene validez legal?** Es una firma dibujada, como la que pondrías a mano en papel; no es una firma digital con certificado.
 
 ## Compilar desde el código
@@ -94,6 +106,6 @@ Todas gratis, de código abierto y sin enviar nada a internet.
 <details>
 <summary><b>English</b></summary>
 
-**Folio** is a simple PDF toolkit for Mac: merge PDFs and images, reorder pages by dragging, rotate/delete/extract pages, split into single pages, sign (draw or type, stamped into the page), and compress at two levels while keeping text selectable. Everything runs locally with PDFKit. macOS 26+, universal. [Download](https://github.com/caraya05/folio/releases/latest/download/Folio.zip). MIT license.
+**Folio** is a simple PDF toolkit for Mac: merge PDFs and images, reorder pages by dragging, rotate/delete/extract pages, split into single pages, sign (several saved signatures, movable and resizable), fill forms and add text, highlight/underline/strike out, add notes, truly redact data, search, insert blank pages, crop margins, add page numbers and watermarks, OCR scanned pages, add or remove passwords, export pages as JPG/PNG, undo/redo, and compress at two levels while keeping text selectable. Everything runs locally with PDFKit and Vision. macOS 26+, universal. [Download](https://github.com/caraya05/folio/releases/latest/download/Folio.zip). MIT license.
 
 </details>
