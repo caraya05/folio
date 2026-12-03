@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/ventana.png" width="820" alt="Folio con dos PDFs unidos y sus páginas en miniatura">
+  <img src="docs/ventana.png" width="820" alt="Folio con un contrato de ejemplo: texto resaltado, un dato tapado, una nota, la firma seleccionada para moverla y la fecha">
 </p>
 
 ---
