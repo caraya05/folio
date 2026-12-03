@@ -19,6 +19,8 @@ final class Documento: ObservableObject {
     @Published var modoFirma = false
     @Published var firma: NSImage?
     @Published var pidiendoFirma = false
+    /// La firma elegida en la página (se puede mover, cambiar de tamaño o borrar).
+    @Published var firmaElegida: AnotacionFirma?
 
     let archivoFirma: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -50,6 +52,7 @@ final class Documento: ObservableObject {
            !confirmar("¿Abrir sin guardar?", "Perderás los cambios de «\(nombre)».", boton: "Abrir sin guardar") { return }
         pdf = nil
         url = nil
+        firmaElegida = nil
         anadir(p.urls)
         cambios = p.urls.count > 1
     }
@@ -142,7 +145,7 @@ final class Documento: ObservableObject {
     private func escribir(_ doc: PDFDocument, en destino: URL, opciones: [PDFDocumentWriteOption: Any] = [:]) -> Bool {
         // Se escribe a un archivo temporal y luego se reemplaza (seguro aunque sea el mismo archivo abierto).
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".pdf")
-        guard doc.write(to: tmp, withOptions: opciones) else {
+        guard documentoFinal(doc).write(to: tmp, withOptions: opciones) else {
             avisar("No se pudo guardar", rutaCorta(destino))
             return false
         }
@@ -175,7 +178,7 @@ final class Documento: ObservableObject {
     func extraer() {
         guard let pdf else { return }
         let nuevo = PDFDocument()
-        for i in elegidas { if let p = pdf.page(at: i)?.copy() as? PDFPage { nuevo.insert(p, at: nuevo.pageCount) } }
+        for i in elegidas { if let p = pdf.page(at: i).flatMap(paginaFinal) { nuevo.insert(p, at: nuevo.pageCount) } }
         let rango = elegidas.count == 1 ? "página \(elegidas[0] + 1)" : "\(elegidas.count) páginas"
         guard let destino = panelGuardar("\(nombre) (\(rango)).pdf") else { return }
         if escribir(nuevo, en: destino) { mostrarEnFinder([destino]) }
@@ -193,7 +196,7 @@ final class Documento: ObservableObject {
         var hechos: [URL] = []
         for i in 0..<pdf.pageCount {
             let uno = PDFDocument()
-            if let pg = pdf.page(at: i)?.copy() as? PDFPage { uno.insert(pg, at: 0) }
+            if let pg = pdf.page(at: i).flatMap(paginaFinal) { uno.insert(pg, at: 0) }
             let d = urlLibre(dir.appendingPathComponent("\(nombre) - página \(i + 1).pdf"))
             if uno.write(to: d) { hechos.append(d) }
         }
@@ -217,7 +220,7 @@ final class Documento: ObservableObject {
 
     func comprimir(maximo: Bool) {
         guard let pdf, let destino = panelGuardar("\(nombre) (comprimido).pdf") else { return }
-        let antes = pdf.dataRepresentation()?.count ?? 0
+        let antes = documentoFinal(pdf).dataRepresentation()?.count ?? 0
         let f = maximo ? filtro(dpi: 96, calidad: 0.5, maximo: 1600) : filtro(dpi: 150, calidad: 0.75, maximo: 2400)
         let ok = escribir(pdf, en: destino, opciones: [PDFDocumentWriteOption(rawValue: "QuartzFilter"): f as Any])
         guard ok else { return }
@@ -239,35 +242,93 @@ final class Documento: ObservableObject {
         modoFirma = true
     }
 
-    /// Estampa la firma dentro de la página (queda "impresa" en el PDF, no como capa aparte).
-    func estamparFirma(en pagina: PDFPage, punto: CGPoint) {
+    /// Pone la firma en la página. Hasta que guardes, la puedes mover, cambiar de tamaño o borrar;
+    /// al guardar queda impresa dentro del PDF.
+    func ponerFirma(en pagina: PDFPage, punto: CGPoint) {
         guard let pdf, let firma, let cg = firma.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
-        let i = pdf.index(for: pagina)
         let caja = pagina.bounds(for: .mediaBox)
         let ancho = min(180, caja.width * 0.4)
         let alto = ancho * firma.size.height / max(firma.size.width, 1)
         let rect = CGRect(x: punto.x - ancho / 2, y: punto.y - alto / 2, width: ancho, height: alto)
+        let a = AnotacionFirma(imagen: cg, bounds: rect)
+        pagina.addAnnotation(a)
+        modoFirma = false
+        actual = pdf.index(for: pagina)
+        elegirFirma(a)
+        cambio()
+    }
 
+    func elegirFirma(_ a: AnotacionFirma?) {
+        if firmaElegida === a { return }
+        firmaElegida?.elegida = false
+        a?.elegida = true
+        firmaElegida = a
+        version += 1
+    }
+
+    func firmaMovida() { cambio() }
+
+    func borrarFirma() {
+        guard let a = firmaElegida else { return }
+        a.page?.removeAnnotation(a)
+        firmaElegida = nil
+        cambio()
+    }
+
+    var hayFirmas: Bool {
+        guard let pdf else { return false }
+        return (0..<pdf.pageCount).contains { i in pdf.page(at: i)?.annotations.contains { $0 is AnotacionFirma } == true }
+    }
+
+    /// Copia de la página con las firmas impresas dentro (para guardar, extraer o dividir).
+    func paginaFinal(_ pagina: PDFPage) -> PDFPage? {
+        let firmas = pagina.annotations.compactMap { $0 as? AnotacionFirma }
+        guard !firmas.isEmpty else { return pagina.copy() as? PDFPage }
+        firmas.forEach { pagina.removeAnnotation($0) }
+        defer { firmas.forEach { pagina.addAnnotation($0) } }
         let rotacion = pagina.rotation
         pagina.rotation = 0
+        defer { pagina.rotation = rotacion }
+        var mb = pagina.bounds(for: .mediaBox)
         let datos = NSMutableData()
-        var mb = caja
         guard let consumidor = CGDataConsumer(data: datos as CFMutableData),
-              let ctx = CGContext(consumer: consumidor, mediaBox: &mb, nil) else { pagina.rotation = rotacion; return }
+              let ctx = CGContext(consumer: consumidor, mediaBox: &mb, nil) else { return nil }
         ctx.beginPDFPage(nil)
         pagina.draw(with: .mediaBox, to: ctx)
-        ctx.draw(cg, in: rect)
+        for f in firmas { ctx.draw(f.imagen, in: f.bounds) }
         ctx.endPDFPage()
         ctx.closePDF()
-        pagina.rotation = rotacion
-
-        guard let nueva = PDFDocument(data: datos as Data)?.page(at: 0) else { return }
+        guard let nueva = PDFDocument(data: datos as Data)?.page(at: 0) else { return nil }
         nueva.rotation = rotacion
-        pdf.removePage(at: i)
-        pdf.insert(nueva, at: i)
-        modoFirma = false
-        actual = i
-        cambio()
+        return nueva
+    }
+
+    /// El documento tal como se guardará: con las firmas impresas.
+    func documentoFinal(_ doc: PDFDocument) -> PDFDocument {
+        guard hayFirmas else { return doc }
+        let nuevo = PDFDocument()
+        for i in 0..<doc.pageCount {
+            if let p = doc.page(at: i), let f = paginaFinal(p) { nuevo.insert(f, at: nuevo.pageCount) }
+        }
+        return nuevo
+    }
+}
+
+/// Una firma puesta en la página, que todavía se puede mover y cambiar de tamaño.
+final class AnotacionFirma: PDFAnnotation {
+    let imagen: CGImage
+    var elegida = false
+
+    init(imagen: CGImage, bounds: CGRect) {
+        self.imagen = imagen
+        super.init(bounds: bounds, forType: .stamp, withProperties: nil)
+    }
+    required init?(coder: NSCoder) { nil }
+
+    override func draw(with box: PDFDisplayBox, in ctx: CGContext) {
+        ctx.saveGState()
+        ctx.draw(imagen, in: bounds)
+        ctx.restoreGState()
     }
 }
 
@@ -277,16 +338,158 @@ final class VistaPDFFirma: PDFView {
     var alFirmar: ((PDFPage, CGPoint) -> Void)?
     var firmando = false
 
+    private enum Gesto { case mover, tamano }
+    private var gesto: Gesto?
+    private var arrastrada: AnotacionFirma?
+    private var inicio = CGPoint.zero
+    private var original = CGRect.zero
+    private var movida = false
+
+    private var documento: Documento { MainActor.assumeIsolated { Documento.compartido } }
+
+    /// Borde discontinuo y tirador de la firma elegida, dibujados encima del PDF.
+    private let marco = CAShapeLayer()
+    private let tirador = CAShapeLayer()
+    private var observando = false
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard !observando, window != nil else { return }
+        observando = true
+        wantsLayer = true
+        marco.fillColor = nil
+        marco.lineWidth = 1.5
+        marco.lineDashPattern = [5, 3]
+        tirador.lineWidth = 2
+        tirador.strokeColor = NSColor.white.cgColor
+        for c in [marco, tirador] { c.zPosition = 100; c.actions = ["position": NSNull(), "bounds": NSNull(), "path": NSNull()]; layer?.addSublayer(c) }
+        if let clip = documentView?.enclosingScrollView?.contentView {
+            clip.postsBoundsChangedNotifications = true
+            NotificationCenter.default.addObserver(self, selector: #selector(actualizarMarcoAviso), name: NSView.boundsDidChangeNotification, object: clip)
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(actualizarMarcoAviso), name: .PDFViewScaleChanged, object: self)
+    }
+
+    @objc private func actualizarMarcoAviso() { actualizarMarco() }
+
+    func actualizarMarco() {
+        let azul = NSColor.controlAccentColor.cgColor
+        marco.strokeColor = azul
+        tirador.fillColor = azul
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        guard let f = MainActor.assumeIsolated({ documento.firmaElegida }), let pagina = f.page, pagina.document === document else {
+            marco.path = nil; tirador.path = nil; return
+        }
+        let r = convert(f.bounds, from: pagina).insetBy(dx: -3, dy: -3)
+        marco.frame = bounds
+        tirador.frame = bounds
+        marco.path = CGPath(rect: r, transform: nil)
+        let esquina = convert(CGPoint(x: f.bounds.maxX, y: f.bounds.minY), from: pagina)
+        // La vista no está volteada: abajo a la derecha es (maxX, minY) también aquí.
+        tirador.path = CGPath(ellipseIn: CGRect(x: esquina.x - 4, y: esquina.y - 8, width: 12, height: 12), transform: nil)
+    }
+
+    override func layout() { super.layout(); actualizarMarco() }
+
+    /// La firma bajo el ratón (y si es en el tirador de la esquina).
+    private func firma(en p: CGPoint) -> (AnotacionFirma, PDFPage, CGPoint, Bool)? {
+        guard let pagina = page(for: p, nearest: false) else { return nil }
+        let q = convert(p, to: pagina)
+        let margen = 6 / max(scaleFactor, 0.1)
+        for case let f as AnotacionFirma in pagina.annotations.reversed() {
+            let esquina = CGPoint(x: f.bounds.maxX + 3 / max(scaleFactor, 0.1), y: f.bounds.minY - 3 / max(scaleFactor, 0.1))
+            if hypot(q.x - esquina.x, q.y - esquina.y) <= 10 / max(scaleFactor, 0.1) {
+                return (f, pagina, q, true)
+            }
+            if f.bounds.insetBy(dx: -margen, dy: -margen).contains(q) { return (f, pagina, q, false) }
+        }
+        return nil
+    }
+
     override func mouseDown(with event: NSEvent) {
-        guard firmando else { super.mouseDown(with: event); return }
         let p = convert(event.locationInWindow, from: nil)
-        guard let pagina = page(for: p, nearest: true) else { return }
-        alFirmar?(pagina, convert(p, to: pagina))
+        if firmando {
+            guard let pagina = page(for: p, nearest: true) else { return }
+            alFirmar?(pagina, convert(p, to: pagina))
+            window?.makeFirstResponder(self)
+            return
+        }
+        if let (f, _, q, esquina) = firma(en: p) {
+            window?.makeFirstResponder(self)
+            MainActor.assumeIsolated { documento.elegirFirma(f) }
+            arrastrada = f
+            gesto = esquina ? .tamano : .mover
+            inicio = q
+            original = f.bounds
+            movida = false
+            (esquina ? NSCursor.crosshair : NSCursor.closedHand).set()
+            return
+        }
+        MainActor.assumeIsolated { documento.elegirFirma(nil) }
+        super.mouseDown(with: event)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let f = arrastrada, let pagina = f.page, let gesto else { super.mouseDragged(with: event); return }
+        let q = convert(convert(event.locationInWindow, from: nil), to: pagina)
+        let dx = q.x - inicio.x, dy = q.y - inicio.y
+        var r = original
+        switch gesto {
+        case .mover:
+            r.origin.x += dx
+            r.origin.y += dy
+        case .tamano:
+            // Mantiene la proporción y la esquina de arriba a la izquierda fija.
+            let proporcion = original.height / max(original.width, 1)
+            let ancho = min(max(30, original.width + dx), pagina.bounds(for: .mediaBox).width)
+            r.size = CGSize(width: ancho, height: ancho * proporcion)
+            r.origin.y = original.maxY - r.height
+        }
+        f.bounds = r
+        movida = true
+        annotationsChanged(on: pagina)
+        needsDisplay = true
+        actualizarMarco()
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard arrastrada != nil else { super.mouseUp(with: event); return }
+        if movida { MainActor.assumeIsolated { documento.firmaMovida() } }
+        arrastrada = nil
+        gesto = nil
+        window?.invalidateCursorRects(for: self)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        let borrar = event.keyCode == 51 || event.keyCode == 117   // ⌫ y suprimir
+        if borrar, MainActor.assumeIsolated({ documento.firmaElegida != nil }) {
+            MainActor.assumeIsolated { documento.borrarFirma() }
+            return
+        }
+        if event.keyCode == 53, MainActor.assumeIsolated({ documento.firmaElegida != nil }) {   // esc
+            MainActor.assumeIsolated { documento.elegirFirma(nil) }
+            return
+        }
+        super.keyDown(with: event)
     }
 
     override func resetCursorRects() {
         super.resetCursorRects()
-        if firmando { addCursorRect(bounds, cursor: .crosshair) }
+        if firmando { addCursorRect(bounds, cursor: .crosshair); return }
+        guard let doc = document else { return }
+        for pagina in visiblePages {
+            for case let f as AnotacionFirma in pagina.annotations {
+                let r = convert(f.bounds, from: pagina)
+                addCursorRect(r, cursor: .openHand)
+                if f.elegida {
+                    let e = convert(CGPoint(x: f.bounds.maxX, y: f.bounds.minY), from: pagina)
+                    addCursorRect(CGRect(x: e.x - 8, y: e.y - 8, width: 16, height: 16), cursor: .crosshair)
+                }
+            }
+        }
+        _ = doc
     }
 }
 
@@ -300,7 +503,7 @@ struct VisorPDF: NSViewRepresentable {
         v.displaysPageBreaks = true
         v.backgroundColor = .clear
         v.alFirmar = { pagina, punto in
-            MainActor.assumeIsolated { Documento.compartido.estamparFirma(en: pagina, punto: punto) }
+            MainActor.assumeIsolated { Documento.compartido.ponerFirma(en: pagina, punto: punto) }
         }
         return v
     }
@@ -310,7 +513,15 @@ struct VisorPDF: NSViewRepresentable {
         if context.coordinator.version != d.version {
             context.coordinator.version = d.version
             v.layoutDocumentView()
+            // PDFKit guarda las anotaciones ya dibujadas: hay que pedirle que las repinte (borde de la firma elegida).
+            if let doc = v.document {
+                for i in 0..<doc.pageCount {
+                    if let p = doc.page(at: i), p.annotations.contains(where: { $0 is AnotacionFirma }) { v.annotationsChanged(on: p) }
+                }
+            }
             v.needsDisplay = true
+            v.window?.invalidateCursorRects(for: v)
+            v.actualizarMarco()
         }
         if v.firmando != d.modoFirma {
             v.firmando = d.modoFirma
@@ -346,6 +557,18 @@ struct VistaPrincipal: View {
                         .frame(width: 300)
                     ZStack(alignment: .top) {
                         VisorPDF(d: d)
+                        if d.firmaElegida != nil && !d.modoFirma {
+                            HStack(spacing: 12) {
+                                Image(systemName: "hand.draw")
+                                Text("Arrastra la firma para moverla · tira del punto azul para cambiar el tamaño")
+                                Button("Borrar firma", role: .destructive) { d.borrarFirma() }.buttonStyle(.glass)
+                                Button("Listo") { d.elegirFirma(nil) }.buttonStyle(.glass)
+                            }
+                            .font(.callout)
+                            .padding(.horizontal, 16).padding(.vertical, 8)
+                            .glassEffect(.regular, in: Capsule())
+                            .padding(12)
+                        }
                         if d.modoFirma {
                             HStack(spacing: 12) {
                                 Image(systemName: "signature")
@@ -369,7 +592,6 @@ struct VistaPrincipal: View {
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
                 Button { d.abrir() } label: { Label("Abrir", systemImage: "folder") }
-                    .keyboardShortcut("o")
                 Button { d.elegirParaAnadir() } label: { Label("Añadir PDF o imágenes", systemImage: "doc.badge.plus") }
                     .disabled(d.pdf == nil)
             }
@@ -382,8 +604,8 @@ struct VistaPrincipal: View {
                 } label: { Label("Comprimir", systemImage: "arrow.down.right.and.arrow.up.left") }
                     .disabled(d.pdf == nil)
                 Menu {
-                    Button("Guardar") { d.guardar() }.keyboardShortcut("s")
-                    Button("Guardar como…") { d.guardarComo() }.keyboardShortcut("s", modifiers: [.command, .shift])
+                    Button("Guardar") { d.guardar() }
+                    Button("Guardar como…") { d.guardarComo() }
                 } label: { Label("Guardar", systemImage: "square.and.arrow.down") }
                     .disabled(d.pdf == nil)
             }
@@ -606,5 +828,17 @@ struct FolioApp: App {
             VistaPrincipal().environmentObject(doc)
         }
         .defaultSize(width: 1100, height: 760)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Abrir…") { doc.abrir() }.keyboardShortcut("o")
+                Button("Añadir PDF o imágenes…") { doc.elegirParaAnadir() }.disabled(doc.pdf == nil)
+            }
+            CommandGroup(replacing: .saveItem) {
+                Button("Guardar") { doc.guardar() }.keyboardShortcut("s").disabled(doc.pdf == nil)
+                Button("Guardar como…") { doc.guardarComo() }.keyboardShortcut("s", modifiers: [.command, .shift])
+                    .disabled(doc.pdf == nil)
+            }
+        }
     }
 }
+

@@ -33,7 +33,7 @@
 - **Ordenar**: arrastra las miniaturas para cambiar el orden de las páginas.
 - **Girar, borrar y extraer** páginas (elige varias con ⌘-clic o ⇧-clic).
 - **Dividir**: un PDF por cada página, de una vez.
-- **Firmar**: dibuja tu firma con el ratón o el trackpad, o escríbela en letra manuscrita. Se guarda para la próxima vez; haz clic en la página donde quieras ponerla y queda **incrustada** en el PDF.
+- **Firmar**: dibuja tu firma con el ratón o el trackpad, o escríbela en letra manuscrita. Se guarda para la próxima vez; haz clic en la página donde quieras ponerla. Luego puedes **moverla** arrastrándola, **cambiar su tamaño** con el punto azul de la esquina o **borrarla** (⌫). Al guardar queda **incrustada** en el PDF.
 - **Comprimir**, en dos niveles:
   - **Equilibrada**: se ve bien y pesa menos.
   - **Máxima**: para enviar por correo o WhatsApp.
