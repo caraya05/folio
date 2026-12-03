@@ -14,6 +14,17 @@
   · macOS 26 o posterior · Apple silicon e Intel · Gratis y de código abierto
 </p>
 
+<p align="center">
+  <a href="https://github.com/caraya05/folio/releases/latest"><img src="https://img.shields.io/github/v/release/caraya05/folio?label=versi%C3%B3n&color=orange" alt="Versión"></a>
+  <a href="https://github.com/caraya05/folio/releases"><img src="https://img.shields.io/github/downloads/caraya05/folio/total?label=descargas" alt="Descargas"></a>
+  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 o posterior">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue" alt="Licencia MIT"></a>
+</p>
+
+<p align="center">
+  <img src="docs/ventana.png" width="820" alt="Folio con dos PDFs unidos y sus páginas en miniatura">
+</p>
+
 ---
 
 ## Qué hace
@@ -44,6 +55,14 @@ Alternativa gratuita a PDF Expert y a las webs para unir o comprimir PDFs.
 
 Tus documentos **no salen de tu Mac**: todo se hace con PDFKit, el motor de PDF del propio sistema. Sin internet, sin cuentas, sin estadísticas. La firma se guarda solo en tu Mac (`~/Library/Application Support/Folio`).
 
+## Preguntas frecuentes
+
+- **¿Por qué macOS dice que no puede comprobar la app?** Porque no está firmada con una cuenta de desarrollador de pago de Apple (cuesta 99 $ al año). El código está aquí, a la vista. Ábrela una vez con «Abrir igualmente» (ver arriba) y no vuelve a preguntar.
+- **¿Cómo la actualizo?** Descarga la versión nueva y reemplaza la app en **Aplicaciones**. Tus datos y ajustes se conservan.
+- **¿Cómo la desinstalo?** Arrástrala a la Papelera, o usa [Barrido](https://github.com/caraya05/barrido) para quitarla junto con sus ajustes.
+- **¿Se modifica mi PDF original?** No. Folio siempre guarda una copia nueva.
+- **¿La firma tiene validez legal?** Es una firma dibujada, como la que pondrías a mano en papel; no es una firma digital con certificado.
+
 ## Compilar desde el código
 
 ```bash
@@ -56,12 +75,14 @@ open build/Folio.app
 
 ## Más apps de la misma familia
 
-| | |
-|---|---|
-| [**Faro**](https://github.com/caraya05/faro) | Recordatorios a pantalla completa que no se te escapan. |
-| [**Barrido**](https://github.com/caraya05/barrido) | Desinstala apps del todo, con los archivos que dejan escondidos. |
-| [**Transforma**](https://github.com/caraya05/transforma) | Convierte fotos, vídeos y audio arrastrando y soltando. |
-| [**Burbuja**](https://github.com/caraya05/burbuja) | Graba tu pantalla con tu cámara en una burbuja. |
+Todas gratis, de código abierto y sin enviar nada a internet.
+
+| | | |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/caraya05/faro/main/docs/icono.png" width="40" alt=""> | [**Faro**](https://github.com/caraya05/faro) | Avisos a pantalla completa que no se te escapan. |
+| <img src="https://raw.githubusercontent.com/caraya05/barrido/main/docs/icono.png" width="40" alt=""> | [**Barrido**](https://github.com/caraya05/barrido) | Desinstala apps del todo, con los archivos que dejan escondidos. |
+| <img src="https://raw.githubusercontent.com/caraya05/transforma/main/docs/icono.png" width="40" alt=""> | [**Transforma**](https://github.com/caraya05/transforma) | Convierte fotos, vídeos y audio arrastrando y soltando. |
+| <img src="https://raw.githubusercontent.com/caraya05/burbuja/main/docs/icono.png" width="40" alt=""> | [**Burbuja**](https://github.com/caraya05/burbuja) | Graba tu pantalla con tu cámara en una burbuja. |
 
 ## Licencia
 
