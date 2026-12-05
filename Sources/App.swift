@@ -19,6 +19,7 @@ struct FolioApp: App {
         }
         .defaultSize(width: 1100, height: 760)
         .commands {
+            ComandosAcercaDe()
             CommandGroup(replacing: .newItem) {
                 Button("Abrir…") { doc.abrir() }.keyboardShortcut("o")
                 Button("Añadir PDF o imágenes…") { doc.elegirParaAnadir() }.disabled(doc.pdf == nil)

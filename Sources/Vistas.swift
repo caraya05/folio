@@ -100,7 +100,6 @@ struct Herramientas: ToolbarContent {
                 Button("Guardar con contraseña…") { d.guardarConContrasena() }
             } label: { Label("Guardar", systemImage: "square.and.arrow.down") }
                 .disabled(d.pdf == nil)
-            BotonMarcaDesarrollador()
         }
     }
 }
